@@ -56,9 +56,6 @@ const Footer = () => {
           <p className="text-gray-400 text-sm">
             &copy; {new Date().getFullYear()} GolMee. All rights reserved.
           </p>
-          <p className="text-gray-400 text-sm text-center">
-            BN: 732758420 and GST/HST: 732758420RT0001
-          </p>
           <img 
             src="/lovable-uploads/8bfdea4c-0b3a-461b-b93e-43acc41f49bc.png" 
             alt="Powered by Stripe" 
