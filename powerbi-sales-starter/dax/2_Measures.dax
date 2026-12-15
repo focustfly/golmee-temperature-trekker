@@ -1,0 +1,71 @@
+// ===== STEP B: the measures =====
+// For EACH block below: click the "_Measures" table, Home > New measure,
+// paste ONE block (from the name down to the blank line), press Enter.
+// Paste them in this order: later ones use earlier ones.
+
+// ---------- Core ----------
+Revenue = SUM ( Orders[Revenue] )
+
+Cost = SUM ( Orders[Cost] )
+
+Gross Margin = [Revenue] - [Cost]
+
+Gross Margin % = DIVIDE ( [Gross Margin], [Revenue] )
+
+Orders Count = DISTINCTCOUNT ( Orders[OrderID] )
+
+Active Customers = DISTINCTCOUNT ( Orders[CustomerID] )
+
+Avg Order Value = DIVIDE ( [Revenue], [Orders Count] )
+
+// ---------- Time comparisons (need the Date table marked as a date table) ----------
+Revenue LY = CALCULATE ( [Revenue], SAMEPERIODLASTYEAR ( 'Date'[Date] ) )
+
+Revenue YoY % = DIVIDE ( [Revenue] - [Revenue LY], [Revenue LY] )
+
+Revenue YTD = TOTALYTD ( [Revenue], 'Date'[Date] )
+
+// ---------- Targets ----------
+Revenue Target = SUM ( Targets[RevenueTarget] )
+
+Target Attainment % = DIVIDE ( [Revenue], [Revenue Target] )
+
+// ---------- Pareto / customer concentration ----------
+Customer Rank =
+IF (
+    HASONEVALUE ( Customers[CustomerName] ) && NOT ISBLANK ( [Revenue] ),
+    RANKX ( ALLSELECTED ( Customers[CustomerName] ), [Revenue], , DESC, DENSE )
+)
+
+Cumulative Revenue % =
+VAR CurrentRevenue = [Revenue]
+VAR AllCustomers = ALLSELECTED ( Customers[CustomerName] )
+VAR RunningTotal =
+    SUMX (
+        FILTER ( AllCustomers, CALCULATE ( [Revenue] ) >= CurrentRevenue ),
+        CALCULATE ( [Revenue] )
+    )
+RETURN
+    IF ( NOT ISBLANK ( CurrentRevenue ), DIVIDE ( RunningTotal, CALCULATE ( [Revenue], AllCustomers ) ) )
+
+Top 10 Customer Share =
+VAR Top10 = TOPN ( 10, ALLSELECTED ( Customers[CustomerName] ), [Revenue], DESC )
+RETURN
+    DIVIDE (
+        SUMX ( Top10, [Revenue] ),
+        CALCULATE ( [Revenue], ALLSELECTED ( Customers[CustomerName] ) )
+    )
+
+Customers for 80% Revenue =
+COUNTROWS (
+    FILTER (
+        ALLSELECTED ( Customers[CustomerName] ),
+        NOT ISBLANK ( [Revenue] ) && [Cumulative Revenue %] <= 0.8
+    )
+)
+
+// ---------- Ready-made insight text (put in a Card) ----------
+Pareto Insight =
+"Top 10 customers bring in "
+    & FORMAT ( [Top 10 Customer Share], "0.0%" )
+    & " of revenue"
